@@ -1,0 +1,107 @@
+:root {
+  --batata-vinho: #7a1c1c;
+  --batata-vinho-escuro: #5c1313;
+  --batata-creme: #faf3e6;
+  --batata-card: #fffdf9;
+  --batata-mostarda: #e5a922;
+  --batata-mostarda-hover: #cf9516;
+  --batata-borda: #eadcc5;
+  --batata-texto: #3b1d14;
+}
+
+body {
+  background-color: var(--batata-creme);
+  color: var(--batata-texto);
+}
+
+.navbar-batataria {
+  background-color: var(--batata-vinho);
+}
+
+.navbar-batataria .navbar-brand {
+  color: #fffdf9;
+  letter-spacing: 0.2px;
+}
+
+.btn-mostarda {
+  background-color: var(--batata-mostarda);
+  border-color: var(--batata-mostarda);
+  color: #2b150d;
+  font-weight: 700;
+}
+
+.btn-mostarda:hover {
+  background-color: var(--batata-mostarda-hover);
+  border-color: var(--batata-mostarda-hover);
+  color: #2b150d;
+}
+
+.btn-vinho {
+  background-color: var(--batata-vinho);
+  border-color: var(--batata-vinho);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-vinho:hover {
+  background-color: var(--batata-vinho-escuro);
+  border-color: var(--batata-vinho-escuro);
+  color: #ffffff;
+}
+
+.card-batataria {
+  background-color: var(--batata-card);
+  border: 1px solid var(--batata-borda);
+  border-radius: 14px;
+}
+
+.card-batataria .card-header {
+  background-color: #f4e7d1;
+  border-bottom: 1px solid var(--batata-borda);
+  color: var(--batata-vinho);
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+.badge-passo {
+  background-color: var(--batata-mostarda);
+  color: #2b150d;
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 0.3em 0.65em;
+  border-radius: 999px;
+}
+
+.opcao-ingrediente {
+  background-color: #fff;
+  border: 1px solid var(--batata-borda);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.opcao-ingrediente.desabilitada {
+  opacity: 0.55;
+  background-color: #f6efe2;
+}
+
+.preco-destaque {
+  color: var(--batata-vinho);
+  font-weight: 800;
+}
+
+.modal-batataria .modal-header {
+  background-color: var(--batata-vinho);
+  color: #fff;
+}
+
+.modal-batataria .modal-header .btn-close {
+  filter: invert(1);
+}
+
+.modal-batataria .modal-body {
+  background-color: var(--batata-creme);
+}
