@@ -1,6 +1,10 @@
 const db = require('../config/database');
 
+const STATUS_VALIDOS = ['PENDENTE', 'EM_PREPARO', 'SAIU_PARA_ENTREGA', 'FINALIZADO'];
+
 const PedidoModel = {
+  STATUS_VALIDOS,
+
   criarPedido(dadosPedido, itensCalculados, callback) {
     const {
       usuario_id = null,
@@ -77,6 +81,72 @@ const PedidoModel = {
         }
       );
     });
+  },
+
+  listarPedidosComItens(callback) {
+    const sqlPedidos = `
+      SELECT id, usuario_id, nome_cliente, data_hora, tipo_entrega, endereco_entrega, observacoes, valor_total, status
+      FROM pedidos
+      ORDER BY id DESC
+    `;
+
+    db.all(sqlPedidos, [], (err, pedidos) => {
+      if (err) return callback(err);
+      if (!pedidos || pedidos.length === 0) return callback(null, []);
+
+      const sqlItens = `
+        SELECT ip.id, ip.pedido_id, ip.produto_base_id, ip.quantidade, ip.personalizacao_json, ip.subtotal,
+               pb.nome AS produto_nome, pb.categoria
+        FROM itens_pedido ip
+        JOIN produtos_base pb ON pb.id = ip.produto_base_id
+        ORDER BY ip.id ASC
+      `;
+
+      db.all(sqlItens, [], (errItens, itens) => {
+        if (errItens) return callback(errItens);
+
+        const mapaItens = new Map();
+        for (const item of itens) {
+          if (!mapaItens.has(item.pedido_id)) {
+            mapaItens.set(item.pedido_id, []);
+          }
+          let personalizacao = null;
+          if (item.personalizacao_json) {
+            try {
+              personalizacao = JSON.parse(item.personalizacao_json);
+            } catch {
+              personalizacao = null;
+            }
+          }
+          mapaItens.get(item.pedido_id).push({
+            ...item,
+            personalizacao
+          });
+        }
+
+        const resultado = pedidos.map((p) => ({
+          ...p,
+          itens: mapaItens.get(p.id) || []
+        }));
+
+        callback(null, resultado);
+      });
+    });
+  },
+
+  atualizarStatus(id, novoStatus, callback) {
+    if (!STATUS_VALIDOS.includes(novoStatus)) {
+      return callback(new Error('STATUS_INVALIDO'));
+    }
+
+    db.run(
+      'UPDATE pedidos SET status = ? WHERE id = ?',
+      [novoStatus, id],
+      function (err) {
+        if (err) return callback(err);
+        callback(null, { changes: this.changes, status: novoStatus });
+      }
+    );
   }
 };
 
