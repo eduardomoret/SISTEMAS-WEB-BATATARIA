@@ -28,12 +28,15 @@ body {
   border-color: var(--batata-mostarda);
   color: #2b150d;
   font-weight: 700;
+  transition: all 0.2s ease-in-out;
 }
 
 .btn-mostarda:hover {
   background-color: var(--batata-mostarda-hover);
   border-color: var(--batata-mostarda-hover);
   color: #2b150d;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
 .btn-vinho {
@@ -41,12 +44,15 @@ body {
   border-color: var(--batata-vinho);
   color: #ffffff;
   font-weight: 600;
+  transition: all 0.2s ease-in-out;
 }
 
 .btn-vinho:hover {
   background-color: var(--batata-vinho-escuro);
   border-color: var(--batata-vinho-escuro);
   color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .card-batataria {
