@@ -134,6 +134,65 @@ const PedidoModel = {
     });
   },
 
+  // NOVO (RF06): histórico de UM usuário — mesma estrutura de
+  // listarPedidosComItens, filtrada por usuario_id. O controller passa o id
+  // da sessão; o cliente nunca escolhe de quem é o histórico.
+  // Pedidos antigos feitos sem login (usuario_id NULL) não aparecem aqui.
+  listarPedidosPorUsuario(usuarioId, callback) {
+    const sqlPedidos = `
+      SELECT id, usuario_id, nome_cliente, data_hora, tipo_entrega, endereco_entrega, observacoes, valor_total, status
+      FROM pedidos
+      WHERE usuario_id = ?
+      ORDER BY id DESC
+    `;
+
+    db.all(sqlPedidos, [usuarioId], (err, pedidos) => {
+      if (err) return callback(err);
+      if (!pedidos || pedidos.length === 0) return callback(null, []);
+
+      const ids = pedidos.map((p) => p.id);
+      const placeholders = ids.map(() => '?').join(',');
+      const sqlItens = `
+        SELECT ip.id, ip.pedido_id, ip.produto_base_id, ip.quantidade, ip.personalizacao_json, ip.subtotal,
+               pb.nome AS produto_nome, pb.categoria
+        FROM itens_pedido ip
+        JOIN produtos_base pb ON pb.id = ip.produto_base_id
+        WHERE ip.pedido_id IN (${placeholders})
+        ORDER BY ip.id ASC
+      `;
+
+      db.all(sqlItens, ids, (errItens, itens) => {
+        if (errItens) return callback(errItens);
+
+        const mapaItens = new Map();
+        for (const item of itens) {
+          if (!mapaItens.has(item.pedido_id)) {
+            mapaItens.set(item.pedido_id, []);
+          }
+          let personalizacao = null;
+          if (item.personalizacao_json) {
+            try {
+              personalizacao = JSON.parse(item.personalizacao_json);
+            } catch {
+              personalizacao = null;
+            }
+          }
+          mapaItens.get(item.pedido_id).push({
+            ...item,
+            personalizacao
+          });
+        }
+
+        const resultado = pedidos.map((p) => ({
+          ...p,
+          itens: mapaItens.get(p.id) || []
+        }));
+
+        callback(null, resultado);
+      });
+    });
+  },
+
   atualizarStatus(id, novoStatus, callback) {
     if (!STATUS_VALIDOS.includes(novoStatus)) {
       return callback(new Error('STATUS_INVALIDO'));
