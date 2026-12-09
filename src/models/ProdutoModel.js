@@ -74,6 +74,47 @@ const ProdutoModel = {
     );
   },
 
+  // NOVO (RF07): edição completa do produto. O `ativo` NÃO é alterado aqui
+  // (continua pelo PATCH /status, RN02).
+  atualizarProduto(id, dados, callback) {
+    const { nome, descricao, preco_base, categoria, limite_recheios } = dados;
+    const limite = categoria === 'TAMANHO_MONTAR' ? Number(limite_recheios || 0) : 0;
+
+    db.run(
+      `UPDATE produtos_base
+       SET nome = ?, descricao = ?, preco_base = ?, categoria = ?, limite_recheios = ?
+       WHERE id = ?`,
+      [nome, descricao || '', Number(preco_base), categoria, limite, id],
+      function (err) {
+        if (err) return callback(err);
+        callback(null, { changes: this.changes });
+      }
+    );
+  },
+
+  // NOVO (RF07): exclusão do produto.
+  // Trava de integridade: se o produto já aparece em algum item de pedido,
+  // a exclusão é recusada (erro PRODUTO_EM_USO) para não apagar o histórico
+  // — nesse caso o admin deve usar "Marcar Esgotado" (RN02).
+  // Motivo técnico: listarPedidosComItens faz JOIN com produtos_base; sem o
+  // produto, os itens antigos sumiriam da fila e do histórico.
+  excluirProduto(id, callback) {
+    db.get(
+      'SELECT COUNT(*) AS total FROM itens_pedido WHERE produto_base_id = ?',
+      [id],
+      (err, row) => {
+        if (err) return callback(err);
+        if (row && row.total > 0) {
+          return callback(new Error('PRODUTO_EM_USO'));
+        }
+        db.run('DELETE FROM produtos_base WHERE id = ?', [id], function (errDel) {
+          if (errDel) return callback(errDel);
+          callback(null, { changes: this.changes });
+        });
+      }
+    );
+  },
+
   alternarAtivoProduto(id, ativo, callback) {
     db.run(
       'UPDATE produtos_base SET ativo = ? WHERE id = ?',
@@ -96,6 +137,30 @@ const ProdutoModel = {
         callback(null, { id: this.lastID });
       }
     );
+  },
+
+  // NOVO (RF07): edição completa do ingrediente.
+  atualizarIngrediente(id, dados, callback) {
+    const { nome, tipo, preco_adicional } = dados;
+    const preco = tipo === 'RECHEIO_PRINCIPAL' ? 0 : Number(preco_adicional || 0);
+    db.run(
+      `UPDATE ingredientes SET nome = ?, tipo = ?, preco_adicional = ? WHERE id = ?`,
+      [nome, tipo, preco, id],
+      function (err) {
+        if (err) return callback(err);
+        callback(null, { changes: this.changes });
+      }
+    );
+  },
+
+  // NOVO (RF07): exclusão do ingrediente. É segura: os pedidos guardam os
+  // nomes dos ingredientes em personalizacao_json (texto), sem FK para
+  // esta tabela — o histórico não é afetado.
+  excluirIngrediente(id, callback) {
+    db.run('DELETE FROM ingredientes WHERE id = ?', [id], function (err) {
+      if (err) return callback(err);
+      callback(null, { changes: this.changes });
+    });
   },
 
   alternarAtivoIngrediente(id, ativo, callback) {

@@ -11,7 +11,11 @@
   <nav class="navbar navbar-dark navbar-batataria shadow-sm">
     <div class="container">
       <a class="navbar-brand fw-bold" href="/admin">👨‍🍳 Batataria — Cozinha & Admin</a>
-      <a class="btn btn-outline-light btn-sm" href="/">Ver Cardápio Cliente</a>
+      <!-- ALTERADO: área de autenticação (nome do admin + Sair) + link ao cardápio. -->
+      <span class="d-flex align-items-center gap-2">
+        <span id="auth-area"></span>
+        <a class="btn btn-outline-light btn-sm" href="/">Ver Cardápio Cliente</a>
+      </span>
     </div>
   </nav>
 
@@ -54,7 +58,12 @@
                 <input type="number" min="1" max="5" class="form-control form-control-sm" id="prod-limite" placeholder="Máx recheios" value="2" />
               </div>
               <div class="col-6 col-sm-3">
-                <button type="submit" class="btn btn-vinho btn-sm w-100">+ Adicionar</button>
+                <!-- ALTERADO: id no botão p/ alternar "Adicionar" / "Salvar alterações" no modo edição -->
+                <button type="submit" class="btn btn-vinho btn-sm w-100" id="btn-submit-produto">+ Adicionar</button>
+              </div>
+              <!-- NOVO: cancelar edição (visível só no modo edição, controlado por admin.js) -->
+              <div class="col-12 d-none" id="div-cancelar-produto">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="btn-cancelar-edicao-prod">Cancelar edição</button>
               </div>
             </form>
             <ul class="list-group list-group-flush" id="lista-admin-produtos"></ul>
@@ -80,7 +89,12 @@
                 <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="ing-preco" placeholder="Adicional R$" value="0" />
               </div>
               <div class="col-12">
-                <button type="submit" class="btn btn-vinho btn-sm w-100">+ Adicionar Ingrediente</button>
+                <!-- ALTERADO: id no botão p/ alternar "Adicionar" / "Salvar alterações" no modo edição -->
+                <button type="submit" class="btn btn-vinho btn-sm w-100" id="btn-submit-ingrediente">+ Adicionar Ingrediente</button>
+              </div>
+              <!-- NOVO: cancelar edição (visível só no modo edição, controlado por admin.js) -->
+              <div class="col-12 d-none" id="div-cancelar-ingrediente">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="btn-cancelar-edicao-ing">Cancelar edição</button>
               </div>
             </form>
             <ul class="list-group list-group-flush" id="lista-admin-ingredientes"></ul>
@@ -90,6 +104,7 @@
     </section>
   </main>
 
+  <script src="/js/auth-nav.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

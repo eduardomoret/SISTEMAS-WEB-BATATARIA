@@ -1,5 +1,12 @@
 const STATUS_LISTA = ['PENDENTE', 'EM_PREPARO', 'SAIU_PARA_ENTREGA', 'FINALIZADO'];
 
+// NOVO (RF07): estado do modo edição. O mesmo formulário de criar vira
+// formulário de editar: o botão Editar preenche os campos, o submit passa
+// a fazer PUT, e o botão "Cancelar edição" volta ao modo criar.
+let editandoProdutoId = null;
+let editandoIngredienteId = null;
+let catalogoCache = { produtos: [], ingredientes: [] };
+
 function formatarMoeda(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', {
     style: 'currency',
@@ -15,10 +22,21 @@ function mostrarAlertaAdmin(tipo, msg) {
   setTimeout(() => el.classList.add('d-none'), 4000);
 }
 
+// Se a sessão expirou (ou o acesso foi revogado), a API devolve 401/403:
+// volta para o login em vez de mostrar lista vazia.
+function tratarSessaoExpirada(resp) {
+  if (resp.status === 401 || resp.status === 403) {
+    window.location.href = '/login?redirect=/admin';
+    return true;
+  }
+  return false;
+}
+
 async function carregarPedidos() {
   const container = document.getElementById('fila-pedidos');
   try {
     const resp = await fetch('/api/admin/pedidos');
+    if (tratarSessaoExpirada(resp)) return;
     const pedidos = await resp.json();
 
     if (!pedidos.length) {
@@ -81,6 +99,7 @@ async function carregarPedidos() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status })
         });
+        if (tratarSessaoExpirada(resp)) return;
         const data = await resp.json();
         if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao atualizar status.');
         mostrarAlertaAdmin('success', `Pedido #${id} atualizado para ${status}.`);
@@ -94,23 +113,29 @@ async function carregarPedidos() {
 async function carregarCatalogoAdmin() {
   try {
     const resp = await fetch('/api/admin/catalogo');
+    if (tratarSessaoExpirada(resp)) return;
     const { produtos, ingredientes } = await resp.json();
+    catalogoCache = { produtos, ingredientes };
 
     const ulProd = document.getElementById('lista-admin-produtos');
     ulProd.innerHTML = produtos
       .map((pr) => {
         const ativo = Number(pr.ativo) === 1;
         return `
-          <li class="list-group-item d-flex justify-content-between align-items-center">
+          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <div>
               <span class="fw-semibold">${pr.nome}</span>
               <span class="badge ${ativo ? 'bg-success' : 'bg-danger'} ms-1">${ativo ? 'Ativo' : 'Esgotado'}</span>
               <div class="small text-muted">${formatarMoeda(pr.preco_base)} • ${pr.categoria}</div>
             </div>
-            <button class="btn btn-sm ${ativo ? 'btn-outline-danger' : 'btn-outline-success'} btn-toggle-prod"
-                    data-id="${pr.id}" data-ativo="${ativo ? 0 : 1}">
-              ${ativo ? 'Marcar Esgotado' : 'Marcar Ativo'}
-            </button>
+            <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-outline-primary btn-editar-prod" data-id="${pr.id}">Editar</button>
+              <button class="btn btn-sm ${ativo ? 'btn-outline-danger' : 'btn-outline-success'} btn-toggle-prod"
+                      data-id="${pr.id}" data-ativo="${ativo ? 0 : 1}">
+                ${ativo ? 'Marcar Esgotado' : 'Marcar Ativo'}
+              </button>
+              <button class="btn btn-outline-danger btn-excluir-prod" data-id="${pr.id}" data-nome="${pr.nome}">Excluir</button>
+            </div>
           </li>
         `;
       })
@@ -121,16 +146,20 @@ async function carregarCatalogoAdmin() {
       .map((ing) => {
         const ativo = Number(ing.ativo) === 1;
         return `
-          <li class="list-group-item d-flex justify-content-between align-items-center">
+          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <div>
               <span class="fw-semibold">${ing.nome}</span>
               <span class="badge ${ativo ? 'bg-success' : 'bg-danger'} ms-1">${ativo ? 'Ativo' : 'Esgotado'}</span>
               <div class="small text-muted">${ing.tipo} • +${formatarMoeda(ing.preco_adicional)}</div>
             </div>
-            <button class="btn btn-sm ${ativo ? 'btn-outline-danger' : 'btn-outline-success'} btn-toggle-ing"
-                    data-id="${ing.id}" data-ativo="${ativo ? 0 : 1}">
-              ${ativo ? 'Marcar Esgotado' : 'Marcar Ativo'}
-            </button>
+            <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-outline-primary btn-editar-ing" data-id="${ing.id}">Editar</button>
+              <button class="btn btn-sm ${ativo ? 'btn-outline-danger' : 'btn-outline-success'} btn-toggle-ing"
+                      data-id="${ing.id}" data-ativo="${ativo ? 0 : 1}">
+                ${ativo ? 'Marcar Esgotado' : 'Marcar Ativo'}
+              </button>
+              <button class="btn btn-outline-danger btn-excluir-ing" data-id="${ing.id}" data-nome="${ing.nome}">Excluir</button>
+            </div>
           </li>
         `;
       })
@@ -145,6 +174,7 @@ async function carregarCatalogoAdmin() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ativo: novoAtivo })
         });
+        if (tratarSessaoExpirada(resp)) return;
         const data = await resp.json();
         if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao alterar produto.');
         mostrarAlertaAdmin('info', data.mensagem);
@@ -161,15 +191,89 @@ async function carregarCatalogoAdmin() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ativo: novoAtivo })
         });
+        if (tratarSessaoExpirada(resp)) return;
         const data = await resp.json();
         if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao alterar ingrediente.');
         mostrarAlertaAdmin('info', data.mensagem);
         carregarCatalogoAdmin();
       });
     });
+
+    // NOVO (RF07): preencher o formulário com os dados atuais e entrar em modo edição.
+    document.querySelectorAll('.btn-editar-prod').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pr = catalogoCache.produtos.find((p) => String(p.id) === btn.dataset.id);
+        if (!pr) return;
+        editandoProdutoId = pr.id;
+        document.getElementById('prod-nome').value = pr.nome;
+        document.getElementById('prod-preco').value = pr.preco_base;
+        document.getElementById('prod-categoria').value = pr.categoria;
+        document.getElementById('prod-desc').value = pr.descricao || '';
+        document.getElementById('prod-limite').value = pr.limite_recheios || 2;
+        document.getElementById('div-limite-recheios').classList.toggle('d-none', pr.categoria !== 'TAMANHO_MONTAR');
+        document.getElementById('btn-submit-produto').textContent = 'Salvar alterações';
+        document.getElementById('div-cancelar-produto').classList.remove('d-none');
+        document.getElementById('form-produto').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    document.querySelectorAll('.btn-editar-ing').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ing = catalogoCache.ingredientes.find((i) => String(i.id) === btn.dataset.id);
+        if (!ing) return;
+        editandoIngredienteId = ing.id;
+        document.getElementById('ing-nome').value = ing.nome;
+        document.getElementById('ing-tipo').value = ing.tipo;
+        document.getElementById('ing-preco').value = ing.preco_adicional;
+        document.getElementById('btn-submit-ingrediente').textContent = 'Salvar alterações';
+        document.getElementById('div-cancelar-ingrediente').classList.remove('d-none');
+        document.getElementById('form-ingrediente').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    // NOVO (RF07): excluir com confirmação. Produto usado em pedidos é
+    // recusado pelo backend (409) — ver ProdutoModel.excluirProduto.
+    document.querySelectorAll('.btn-excluir-prod').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm(`Excluir o produto "${btn.dataset.nome}"? Esta ação não pode ser desfeita.`)) return;
+        const resp = await fetch(`/api/admin/produtos/${btn.dataset.id}`, { method: 'DELETE' });
+        if (tratarSessaoExpirada(resp)) return;
+        const data = await resp.json();
+        if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao excluir produto.');
+        mostrarAlertaAdmin('success', data.mensagem);
+        carregarCatalogoAdmin();
+      });
+    });
+
+    document.querySelectorAll('.btn-excluir-ing').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm(`Excluir o ingrediente "${btn.dataset.nome}"? Esta ação não pode ser desfeita.`)) return;
+        const resp = await fetch(`/api/admin/ingredientes/${btn.dataset.id}`, { method: 'DELETE' });
+        if (tratarSessaoExpirada(resp)) return;
+        const data = await resp.json();
+        if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao excluir ingrediente.');
+        mostrarAlertaAdmin('success', data.mensagem);
+        carregarCatalogoAdmin();
+      });
+    });
   } catch {
     mostrarAlertaAdmin('danger', 'Falha ao carregar catálogo administrativo.');
   }
+}
+
+function resetarFormProduto() {
+  editandoProdutoId = null;
+  document.getElementById('form-produto').reset();
+  document.getElementById('div-limite-recheios').classList.add('d-none');
+  document.getElementById('btn-submit-produto').textContent = '+ Adicionar';
+  document.getElementById('div-cancelar-produto').classList.add('d-none');
+}
+
+function resetarFormIngrediente() {
+  editandoIngredienteId = null;
+  document.getElementById('form-ingrediente').reset();
+  document.getElementById('btn-submit-ingrediente').textContent = '+ Adicionar Ingrediente';
+  document.getElementById('div-cancelar-ingrediente').classList.add('d-none');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -189,18 +293,24 @@ document.addEventListener('DOMContentLoaded', () => {
       limite_recheios: Number(document.getElementById('prod-limite').value || 2)
     };
 
-    const resp = await fetch('/api/admin/produtos', {
-      method: 'POST',
+    // ALTERADO: em modo edição faz PUT /api/admin/produtos/:id; senão POST (criar).
+    const url = editandoProdutoId ? `/api/admin/produtos/${editandoProdutoId}` : '/api/admin/produtos';
+    const method = editandoProdutoId ? 'PUT' : 'POST';
+
+    const resp = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    if (tratarSessaoExpirada(resp)) return;
     const data = await resp.json();
-    if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao criar produto.');
-    e.target.reset();
-    divLimite.classList.add('d-none');
+    if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao salvar produto.');
+    resetarFormProduto();
     mostrarAlertaAdmin('success', data.mensagem);
     carregarCatalogoAdmin();
   });
+
+  document.getElementById('btn-cancelar-edicao-prod').addEventListener('click', resetarFormProduto);
 
   document.getElementById('form-ingrediente').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -210,17 +320,24 @@ document.addEventListener('DOMContentLoaded', () => {
       preco_adicional: Number(document.getElementById('ing-preco').value || 0)
     };
 
-    const resp = await fetch('/api/admin/ingredientes', {
-      method: 'POST',
+    // ALTERADO: em modo edição faz PUT /api/admin/ingredientes/:id; senão POST (criar).
+    const url = editandoIngredienteId ? `/api/admin/ingredientes/${editandoIngredienteId}` : '/api/admin/ingredientes';
+    const method = editandoIngredienteId ? 'PUT' : 'POST';
+
+    const resp = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    if (tratarSessaoExpirada(resp)) return;
     const data = await resp.json();
-    if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao criar ingrediente.');
-    e.target.reset();
+    if (!resp.ok) return mostrarAlertaAdmin('danger', data.erro || 'Erro ao salvar ingrediente.');
+    resetarFormIngrediente();
     mostrarAlertaAdmin('success', data.mensagem);
     carregarCatalogoAdmin();
   });
+
+  document.getElementById('btn-cancelar-edicao-ing').addEventListener('click', resetarFormIngrediente);
 
   document.getElementById('btn-atualizar-pedidos').addEventListener('click', carregarPedidos);
 
