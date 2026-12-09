@@ -87,6 +87,26 @@ function alternarCampoEndereco() {
   }
 }
 
+// NOVO (RF01/RF06): se o cliente está logado, pré-preenche nome e endereço
+// padrão da conta (GET /api/auth/me). Visitante sem login: 401, ignora e
+// segue com o checkout normal — o pedido fica com usuario_id null.
+async function prePreencherDadosUsuario() {
+  try {
+    const resp = await fetch('/api/auth/me');
+    if (!resp.ok) return;
+    const { usuario } = await resp.json();
+    if (!usuario) return;
+    const inputNome = document.getElementById('nome_cliente');
+    if (usuario.nome && !inputNome.value) inputNome.value = usuario.nome;
+    const inputEndereco = document.getElementById('endereco_entrega');
+    if (usuario.endereco_padrao && !inputEndereco.value) {
+      inputEndereco.value = usuario.endereco_padrao;
+    }
+  } catch {
+    // Sem login ou erro de rede: checkout de visitante, nada a preencher.
+  }
+}
+
 function exibirFeedback(tipo, texto) {
   const el = document.getElementById('mensagem-feedback');
   el.className = `alert alert-${tipo}`;
@@ -97,6 +117,7 @@ function exibirFeedback(tipo, texto) {
 document.addEventListener('DOMContentLoaded', () => {
   renderizarCarrinho();
   alternarCampoEndereco();
+  prePreencherDadosUsuario();
 
   document.getElementById('tipo_entrega').addEventListener('change', alternarCampoEndereco);
 

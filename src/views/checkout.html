@@ -11,7 +11,11 @@
   <nav class="navbar navbar-dark navbar-batataria shadow-sm">
     <div class="container">
       <a class="navbar-brand fw-bold" href="/">🥔 Batataria</a>
-      <a class="btn btn-outline-light btn-sm" href="/">Voltar ao Cardápio</a>
+      <!-- ALTERADO: área de autenticação (ver index.html). -->
+      <span class="d-flex align-items-center gap-2">
+        <span id="auth-area"></span>
+        <a class="btn btn-outline-light btn-sm" href="/">Voltar ao Cardápio</a>
+      </span>
     </div>
   </nav>
 
@@ -67,6 +71,7 @@
     </div>
   </main>
 
+  <script src="/js/auth-nav.js"></script>
   <script src="/js/checkout.js"></script>
 </body>
 </html>

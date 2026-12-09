@@ -8,9 +8,15 @@ const PedidoController = {
       tipo_entrega,
       endereco_entrega,
       observacoes,
-      itens,
-      usuario_id
+      itens
     } = req.body;
+
+    // MUDANÇA (RF06/RNF04): o usuario_id NÃO vem mais do body.
+    // Antes o cliente podia enviar qualquer usuario_id e o pedido era
+    // atribuído a outra pessoa. Agora: logado -> id da sessão;
+    // sem login (pedido como visitante) -> null. O checkout (public/js)
+    // nunca enviava usuario_id mesmo, então nada muda no frontend.
+    const usuario_id = req.session && req.session.usuario ? req.session.usuario.id : null;
 
     if (!nome_cliente || !nome_cliente.trim()) {
       return res.status(400).json({ erro: 'Nome do cliente é obrigatório.' });
@@ -39,7 +45,7 @@ const PedidoController = {
       if (indice >= itens.length) {
         return PedidoModel.criarPedido(
           {
-            usuario_id: usuario_id || null,
+            usuario_id,
             nome_cliente: nome_cliente.trim(),
             tipo_entrega: tipoNormalizado,
             endereco_entrega: tipoNormalizado === 'DELIVERY' ? endereco_entrega.trim() : null,
@@ -147,6 +153,19 @@ const PedidoController = {
     };
 
     processarProximoItem();
+  },
+
+  // NOVO (RF06): GET /api/meus-pedidos — histórico do usuário logado.
+  // A rota já passa por requireLogin; o id vem da sessão, nunca da query/body.
+  meusPedidos(req, res) {
+    const usuarioId = req.session.usuario.id;
+    PedidoModel.listarPedidosPorUsuario(usuarioId, (err, pedidos) => {
+      if (err) {
+        console.error('Erro ao listar meus pedidos:', err.message);
+        return res.status(500).json({ erro: 'Erro ao carregar seu histórico de pedidos.' });
+      }
+      return res.json(pedidos);
+    });
   }
 };
 

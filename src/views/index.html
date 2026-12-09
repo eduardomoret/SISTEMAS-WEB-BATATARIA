@@ -11,9 +11,14 @@
   <nav class="navbar navbar-dark navbar-batataria sticky-top shadow-sm">
     <div class="container">
       <a class="navbar-brand fw-bold" href="/">🥔 Batataria</a>
-      <a class="btn btn-mostarda fw-semibold" href="/checkout">
-        Carrinho (<span id="contador-carrinho">0</span>)
-      </a>
+      <!-- ALTERADO: área de autenticação (login/cadastro ou Olá, Nome + Meus Pedidos + Sair).
+           Preenchida por public/js/auth-nav.js a partir de GET /api/auth/me. -->
+      <span class="d-flex align-items-center gap-2">
+        <span id="auth-area"></span>
+        <a class="btn btn-mostarda fw-semibold" href="/checkout">
+          Carrinho (<span id="contador-carrinho">0</span>)
+        </a>
+      </span>
     </div>
   </nav>
 
@@ -64,6 +69,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/auth-nav.js"></script>
   <script src="/js/cardapio.js"></script>
 </body>
 </html>
