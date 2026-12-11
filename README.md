@@ -42,7 +42,7 @@ Acesse em: http://localhost:3000
 O cadastro pelo site sempre cria conta de **cliente**. Para criar um admin, rode uma vez (com a senha em variável de ambiente, nunca no código):
 
 ```bash
-ADMIN_NOME="Eduardo" ADMIN_EMAIL="admin@batataria.com" ADMIN_SENHA="uma-senha-forte" node scripts/criar-admin.js
+ADMIN_NOME="Eduardo" ADMIN_EMAIL="admin@batataria.com" ADMIN_SENHA="MinhaSenhaDemo123" node scripts/criar-admin.js
 ```
 
 Depois faça login em http://localhost:3000/login com esse e-mail e senha para acessar `/admin`.
