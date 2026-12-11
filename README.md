@@ -96,15 +96,25 @@ SESSION_SECRET="uma-string-longa-e-aleatoria" npm start
 │   └── views/               # index.html, checkout.html, admin.html, login.html, cadastro.html, meus-pedidos.html
 └── docs/                    # Documentos das etapas do projeto
     ├── etapa-1/             # Identificação do problema
+    ├── etapa-2/             # Pitch
     ├── etapa-3/             # Levantamento de requisitos
-    └── etapa-4/             # Planejamento da solução
+    ├── etapa-4/             # Planejamento da solução
+    ├── avaliacao-ux/        # Avaliação de UX da Etapa 6
+    └── apresentacao-final/  # Apresentação final da Etapa 7
 ```
 
 ## Documentação
 
 - `docs/etapa-1/` — Identificação do problema e proposta de solução
+- `docs/etapa-2/` — Pitch da Etapa 2
 - `docs/etapa-3/` — Levantamento e documentação de requisitos (RF, RNF e RN)
 - `docs/etapa-4/` — Planejamento: personas, histórias de usuário, modelo de banco de dados e wireframes
+- `docs/avaliacao-ux/` — Avaliação de UX da Etapa 6
+- `docs/apresentacao-final/` — Apresentação final da Etapa 7
+
+## Apresentação final (Etapa 7)
+
+Vídeo da apresentação final: https://youtu.be/LmCNm2viOJM
 
 ## Regras de negócio implementadas
 
